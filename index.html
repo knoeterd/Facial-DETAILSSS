@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facial Details Generator</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <style>
+    :root{
+      --bg:#0a1020; --bg2:#121a32; --panel:#141d35; --line:#334260; --muted:#aab5d6; --text:#eef3ff;
+      --acc:#8aa6ff; --acc2:#c084fc; --acc3:#22d3ee; --good:#4ade80; --bad:#fb7185; --shadow:0 16px 45px rgba(0,0,0,.28);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif; color:var(--text); background:linear-gradient(180deg,var(--bg),#111827);}
+    .wrap{max-width:1560px; margin:0 auto; padding:20px; display:grid; grid-template-columns:370px 1fr; gap:20px}
+    .panel{background:rgba(20,29,53,.96); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .sidebar{position:sticky; top:18px; align-self:start; padding:18px}
+    h1,h2,h3{margin:0 0 10px}
+    h1{font-size:1.85rem; line-height:1.05}
+    p,.small{color:var(--muted); line-height:1.45}
+    .btns,.mini-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0}
+    button,select,input,textarea{border:1px solid var(--line); border-radius:12px; background:#11192f; color:var(--text); padding:10px 12px; font:inherit}
+    button{cursor:pointer; transition:.12s transform ease,.12s border-color ease,.12s background ease}
+    button:hover,select:hover,input:hover{border-color:var(--acc)}
+    button:hover{transform:translateY(-1px)}
+    .primary{background:linear-gradient(135deg,#6f8ef7,#a78bfa); border:none}
+    .secondary{background:linear-gradient(135deg,#15213f,#17254a)}
+    .danger{background:linear-gradient(135deg,#5f162f,#841b3c)}
+    .tiny{padding:7px 10px; font-size:.89rem}
+    .pillrow{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0}
+    .pill{border:1px solid var(--line); border-radius:999px; padding:6px 10px; font-size:.84rem; color:var(--muted); background:rgba(255,255,255,.02)}
+    .modebox{border:1px solid var(--line); border-radius:14px; padding:12px; background:rgba(255,255,255,.02); margin:12px 0}
+    .modebox label{display:flex; gap:8px; align-items:center; font-weight:700; margin-bottom:8px}
+    .modehelp{font-size:.88rem; color:var(--muted)}
+    .main{display:grid; gap:18px}
+    .summary,.generator{padding:18px}
+    .summary-output,.prompt-output{border:1px solid var(--line); border-radius:14px; padding:14px; background:rgba(255,255,255,.02); white-space:pre-wrap; line-height:1.52}
+    .prompt-output{margin-top:12px; border-style:dashed}
+    .stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0}
+    .stat{border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:rgba(255,255,255,.02)}
+    .stat strong{display:block; font-size:1.08rem}
+    details{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:rgba(255,255,255,.02)}
+    summary{cursor:pointer; padding:12px 14px; font-weight:700; list-style:none}
+    summary::-webkit-details-marker{display:none}
+    .details-inner{padding:0 14px 14px}
+    .feature-row{display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center}
+    .section{padding:16px; display:grid; gap:12px}
+    .section-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,.06); padding-bottom:10px}
+    .section-tools{display:flex; flex-wrap:wrap; gap:8px}
+    .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px}
+    .card{border:1px solid var(--line); border-radius:16px; padding:12px; background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.02)); min-height:140px; display:grid; grid-template-rows:auto auto 1fr auto; gap:8px}
+    .label{display:flex; justify-content:space-between; gap:10px; align-items:center; font-weight:700; color:#dce5ff}
+    .tag{font-size:.76rem; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 8px}
+    .value{background:rgba(0,0,0,.12); border-radius:12px; padding:10px; line-height:1.45; min-height:64px}
+    .controls{display:flex; flex-wrap:wrap; gap:8px}
+    .lock.active{border-color:var(--good); background:rgba(74,222,128,.14); color:#dcffee}
+    .foot{padding-top:8px; font-size:.9rem; color:var(--muted)}
+    @media (max-width:1100px){.wrap{grid-template-columns:1fr}.sidebar{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel sidebar">
+    <h1>Facial Details Generator</h1>
+    <p>Alleen details, versieringen en opvallende extras. Dus geen kaaklijn, geen mondhoogte, geen neusvorm. Gewoon sproetjes, littekens, bijzondere irissen, make-up, sieraden, face paint, conditions, fantasy fluff of cyberware-fluff.</p>
+
+    <div class="btns">
+      <button class="primary" id="generateAllBtn">Genereer alles</button>
+      <button class="secondary" id="generateVisibleBtn">Genereer actieve opties</button>
+      <button class="secondary" id="unlockAllBtn">Ontgrendel alles</button>
+      <button class="danger" id="clearHistoryBtn">Wis geschiedenis</button>
+    </div>
+
+    <div class="modebox">
+      <label>Stijlmodus</label>
+      <select id="styleMode">
+        <option value="none">Geen extra stijl</option>
+        <option value="fantasy">Fantasy details</option>
+        <option value="cyber">Cyberware details</option>
+      </select>
+      <div class="modehelp">Fantasy en cyberware zijn expres exclusief. Dus of het ene, of het andere, of geen van beide.</div>
+      <div class="mini-grid">
+        <select id="fantasyLevel">
+          <option value="subtle">Subtiel fantasy</option>
+          <option value="clear">Duidelijk fantasy</option>
+          <option value="wild">Volle fantasy-chaos</option>
+        </select>
+        <select id="cyberLevel">
+          <option value="subtle">Subtiele cyberware</option>
+          <option value="clear">Zichtbare cyberware</option>
+          <option value="heavy">Zware cyberware</option>
+        </select>
+      </div>
+    </div>
+
+    <details open>
+      <summary>Genereer een losse detail-feature</summary>
+      <div class="details-inner">
+        <div class="feature-row">
+          <select id="featureSelect"></select>
+          <button class="secondary" id="rollOneBtn">Rol feature</button>
+          <button class="secondary" id="toggleOneLockBtn">Lock</button>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Seed en geschiedenis</summary>
+      <div class="details-inner">
+        <div style="display:grid; gap:8px;">
+          <input id="seedInput" placeholder="Optionele seed" />
+          <div class="mini-grid" style="margin:0;">
+            <button class="secondary" id="applySeedBtn">Gebruik seed</button>
+            <button class="secondary" id="newSeedBtn">Nieuwe seed</button>
+          </div>
+          <select id="historySelect"></select>
+          <div class="mini-grid" style="margin:0;">
+            <button class="secondary" id="loadHistoryBtn">Laad</button>
+            <button class="secondary" id="saveCurrentBtn">Bewaar</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="pillrow">
+      <span class="pill" id="featureCountPill">0 features</span>
+      <span class="pill" id="optionCountPill">0 opties</span>
+      <span class="pill">Details-only</span>
+      <span class="pill">PWA klaar</span>
+    </div>
+    <div class="foot">Na upload naar GitHub Pages kun je hem weer als app-achtige site op je iPhone of iPad zetten.</div>
+  </aside>
+
+  <main class="main">
+    <section class="panel summary">
+      <h2>Uitkomst</h2>
+      <div class="stats">
+        <div class="stat"><strong id="statFeatures">0</strong><span class="small">Actieve features</span></div>
+        <div class="stat"><strong id="statSeed">—</strong><span class="small">Seed</span></div>
+        <div class="stat"><strong id="statMode">Geen extra stijl</strong><span class="small">Modus</span></div>
+        <div class="stat"><strong id="statFancy">0</strong><span class="small">Actieve fluff-details</span></div>
+      </div>
+      <div class="summary-output" id="summaryOutput"></div>
+      <div class="prompt-output" id="promptOutput"></div>
+      <div class="controls" style="margin-top:12px;">
+        <button class="primary" id="copySummaryBtn">Kopieer beschrijving</button>
+        <button class="secondary" id="copyPromptBtn">Kopieer tekenprompt</button>
+      </div>
+    </section>
+    <section class="panel generator" id="sectionsHost"></section>
+  </main>
+</div>
+<script>
+const DATA = {
+  complexion: { title:'Huiddetails & textuur', items: {
+    freckles:['geen sproetjes','fijne sproetjes over neusbrug','lichte sproetjes over neus en wangen','dichte sproetjes op het middengezicht','verspreide gouden sproetjes','sproetjes geconcentreerd op jukbeenderen','zonnevlek-achtige sproetjes','zachte sterrenstofsproetjes','fijne zilverachtige sproetjes','massaal gespikkeld gezicht'],
+    beautyMarks:['geen opvallende beauty marks','één kleine beauty mark bij de mond','beauty mark onder één oog','twee asymmetrische beauty marks','verspreide kleine moedervlekjes','meerdere decoratieve beauty marks'],
+    poresTexture:['bijna porseleinachtige huid','realistische huidtextuur','zichtbare poriën rond neus','grovere poriën op wangen en neus','gladde synth-achtige huid','ruwe verweerde huidtextuur'],
+    blushRedness:['nauwelijks roodheid','subtiele natuurlijke blos','zichtbare blos over wangen','roodheid over neus en wangen','koude roze blos op de neusbrug','rood aangelopen wangen'],
+    underEyeTone:['geen opvallende onderoogtint','lichte schaduw onder de ogen','blauwige vermoeidheid onder de ogen','paarse onderoogschaduw','zachte warme schaduw onder de ogen','glanzende highlight onder de ogen'],
+    skinFinish:['matte huid','satijnen huidfinish','licht dauwige huid','glans op neus en jukbeenderen','poederige finish','zweterige glow'],
+    sunDamage:['geen zichtbare zonnesporen','een paar zonnevlekjes','fijne zonsproeten','lichte zongebruinde neus','verweerde zongevoelige huid','kleurverschil door zon'],
+    patchiness:['egale huid','subtiel kleurverschil in het gezicht','vlekkerige pigmentverdeling','zachte pigmentvlekken','gevlekt patroon langs slapen en wangen','contrasterende tintzones']
+  }},
+  markings:{ title:'Markeringen, scars & conditions', items:{
+    scars:['geen littekens','fijn litteken door een wenkbrauw','dun verticaal litteken op de lip','subtiel litteken op de wang','oud litteken op de kin','meerdere fijne gezichtslittekens','diagonaal litteken over één wang','brandlitteken langs slaap en kaak','kleine genezen krasjes','opvallend ritueel litteken op het voorhoofd'],
+    acneScars:['geen acne-littekens','lichte acne-textuur op de wangen','verspreide oude acne-littekens','zichtbare putjes in de huid','sterkere textuur rond wangen en kaak'],
+    birthmarks:['geen geboortevlek','kleine geboortevlek bij kaak','zachte geboortevlek bij slaap','grote opvallende geboortevlek aan één zijde','donkere vlek onder één oog','wijnvlek-achtige markering'],
+    vitiligo:['geen vitiligo-patroon','kleine vitiligo-vlekjes rond de mond','subtiele vitiligo bij ogen en slapen','groot vitiligo-patroon over wangen','symmetrische bleke vlakken rond ogen en mond','sterk contrasterend vitiligo-patroon'],
+    rosacea:['geen rosacea-uitstraling','lichte rosige wangen','zichtbare rosacea op neus en wangen','sterke roodheid op middengezicht','vlekkerige roodheid met zichtbare haarvaatjes'],
+    veins:['geen zichtbare adertjes','subtiele adertjes bij slapen','lichte zichtbare adertjes onder de ogen','zichtbare adertjes rond slapen en oogleden','fantastisch fijne glinsterende adertjes'],
+    illnessVibe:['geen extra condition vibe','ziekelijk bleke uitstraling','koortsige blos en vermoeide ogen','droge gebarsten huidzones','subtiele donkere kringen en grauwe huid','spookachtig fragiele uitstraling','milde albinisme-cues in pigment en wimpers']
+  }},
+  eyes:{ title:'Irisdetails & ogen-fluff', items:{
+    irisColor:['warm bruin','donkerbruin','lichtbruin','hazel','amber','mosgroen','goudgroen','staalgrijs','koel blauw','diep marineblauw','violet getinte iris','melkwitte irissen','bijna witte irissen','heel licht zilveren irissen','roodbruine irissen'],
+    irisPattern:['egale iris','zonnige strepen in de iris','spikkelpatroon in de iris','stervormige iristextuur','ring van een andere kleur rond de iris','mistig troebele iris','glasachtige reflecterende iris','kristalachtig patroon in de iris','radiale gouden lijnen'],
+    pupils:['normale pupillen','iets vergrote pupillen','kleine scherpe pupillen','asymmetrische pupillen','verticale katpupillen','mistig vervaagde pupillen','bijna niet-zichtbare pupillen'],
+    sclera:['normaal oogwit','koel helder oogwit','iets rooddoorlopen oogwit','goudgelig oogwit','grijzig oogwit','donkere schaduw in het oogwit','hele lichte bijna glazige sclera'],
+    underEyeDecor:['geen extra onderoogdetail','onderoog-highlights','stipjes onder de ogen','kleine geschilderde strepen onder de ogen','glitter onder de ogen','decoratieve traanlijnen','kralen of pareltjes onder de ogen','zachte make-up vegen onder de ogen'],
+    lashes:['fijne natuurlijke wimpers','lange donkere wimpers','witte of bleke wimpers','klonterige mascara-wimpers','geverfde fantasiekleur-wimpers','onderwimpers extra zichtbaar']
+  }},
+  mouth:{ title:'Mond, tanden & mondfluff', items:{
+    lipColor:['natuurlijke lipkleur','koel roze lippen','warme bruine lippen','bleke lippen','bessenkleurige lippen','zwarte lipstick','witte of bleke lipkleur','metallic lipkleur','vervaagde lipstick'],
+    lipTexture:['gladde lippen','subtiele verticale lipribbels','droge licht gescheurde lippen','glanzende gloss-lippen','fluweelmatte lippen','met glitter of shimmer'],
+    toothDetails:['geen tanden zichtbaar','subtiel zichtbare boventanden','klein spleetje tussen voortanden','scherpere canines','lichte onregelmatigheid in tanden','verkleurde tandpunt','één gouden tandaccent','decoratief tandjuweel'],
+    lipPiercing:['geen lippiercing','enkele labret','dubbele snake bites','monroe-piercing','medusa-piercing','vertical labret','ring in onderlip','fijne ketting tussen twee lippiercings'],
+    mouthMarks:['geen markering rond de mond','sproetjes rond de bovenlip','kleine littekens rond mondhoeken','geschilderd ornament boven de lip','donkere contour rond de lippen','subtiele runevorm bij de mond']
+  }},
+  adornment:{ title:'Piercings, sieraden & losse versieringen', items:{
+    noseJewelry:['geen neussieraad','klein neusstudje','fijne neusring','septumring','septum met decoratief hangertje','dubbele neusstuds','brugpiercing','ketting tussen neus- en oorpiercing'],
+    earJewelry:['geen oorversiering','kleine oorringen','meerdere oorcuffs','lange hangers','kralen en bedels aan het oor','natuur-geinspireerde oorhangers','edelsteen-oorbellen','metalen kettingen langs oor'],
+    foreheadJewelry:['geen voorhoofdssieraad','kleine chain op het voorhoofd','maangewijs bindi-achtig ornament','edelsteen op het middenvoorhoofd','hangend sieraad vanaf haarlijn','meerdere fijne kettingen over het voorhoofd'],
+    cheekJewelry:['geen wangversiering','edelsteen op één jukbeen','paar kleine plakkristallen','fijne ketting over het jukbeen','metalen ornament bij de slaap','symmetrische juweelaccenten op beide wangen'],
+    facialChains:['geen gezichtschaintjes','subtiele chain van oor naar neus','chain van oor naar lip','fijne chain over wang en slaap','meerdere lagen kettingen rond gezicht','chain gecombineerd met kralen en veertjes'],
+    talismans:['geen talisman-details','klein beschermend symbool op voorhoofd','hangend bot- of tandamulet bij het oor','ingevlochten kralen met betekenis','rituele metalen sigils rond het gezicht','miniatuur charms aan piercings']
+  }},
+  cosmetics:{ title:'Make-up, paint & decoratieve lagen', items:{
+    makeupBase:['geen make-up','lichte natuurlijke make-up','zachte glowy make-up','full glam basis','poederige matte make-up','grungy onrustige make-up','dromerige etherische make-up'],
+    eyeliner:['geen eyeliner','fijne wing','scherpe lange wing','zware graphic liner','onderliner accent','smokey zwarte liner','gekleurde liner','dubbele wing'],
+    shadow:['geen opvallende oogschaduw','zachte neutrale schaduw','gouden glans op oogleden','koele smoky eyes','felle fantasiekleur oogschaduw','onderoogkleur met contrast','metallic oogschaduw'],
+    browsDecor:['geen brow-decor','geschoren wenkbrauwstreepje','geverfde wenkbrauwen','glitter in de brows','kleine jewels in de wenkbrauwen','wit gebleekte wenkbrauwen','verfpunten rond de brows'],
+    blushPlacement:['geen extra blush-styling','blush hoog op jukbeenderen','blush over neusbrug','blush tot onder de ogen','draped blush richting slapen','hartvormige blushaccenten'],
+    facePaint:['geen face paint','tribale lijnen op wangen','stipjes en lijnen rond ogen','symmetrische rituele markeringen','asymmetrische handgeschilderde verf','natuur-geinspireerde bladmotieven','witte krijtstrepen over voorhoofd en neus','glow-in-the-dark paint effect','donkere festivalverf'],
+    metallics:['geen metallic details','kleine goudaccenten','zilverlijnen in make-up','koperkleurige face accents','holografische highlights','foliestukjes op de huid'],
+    glitter:['geen glitter','subtiele glansdeeltjes','glitter onder de ogen','verspreide face glitter','sterretjes en glitters over wangen','chunky festival glitter'],
+    jewels:['geen geplakte juweeltjes','een paar strass-steentjes','edelsteentjes rond de ogen','pareltjes langs jukbeenderen','symmetrische kristallen op voorhoofd en kin','mix van parels en kristallen']
+  }},
+  styling:{ title:'Themafluff & culturele / natuurlijke details', items:{
+    natureDetails:['geen natuurdetails','blaadjes ingehaakt in gezichtssieraden','mosachtige details rond slapen','takjes of kleine bladeren als ornament','bloemblaadjes in de make-up','dauwachtige glans en natuurlijke pigmenten','subtiele schorsachtige details bij slaap'],
+    ritualStyle:['geen rituele touch','sjamanistische verfmarkeringen','ceremoniele stippen en lijnen','heilige as-markeringen','waarzegger-achtige symbolen','beschermende zegels en runes'],
+    luxuryVibe:['geen luxe-accent','edelsteenrijke afwerking','vergulde details','parels en verfijnde chains','koninklijk sierlijke decoratie','oude rijkdom met versleten luxe'],
+    ruggedness:['heel verzorgd','licht verweerd','ruige buitenlucht-uitstraling','stoffig gezicht met sporen van reizen','oorlogs- of jager-uitstraling','zacht vervallen maar mooi'],
+    oddity:['vrij conventionele details','onverwachte asymmetrische versiering','excentrieke mix van zachte en scherpe details','bijna buitenaards mooie detailkeuzes','licht unheimische uitstraling','intens opvallende vreemde combinatie']
+  }},
+  fantasy:{ title:'Fantasy details', items:{
+    fantasyMarks:['subtiele magische stippen','runische lijnen over wangen','bioluminescente sproetjes','bladnerven-gloed onder de huid','symmetrische fae-markeringen','maanvormige tekens op voorhoofd','gloeiende rituele symbolen','vage lichtgevende tracery rond ogen'],
+    fantasyAdorn:['kleine bladornamenten','hangertjes aan hoornbasis','minuscule botcharms','veertjes en kralen in oorpiercings','edelsteenclusters langs slaap','druppelende parelornamenten','bloemachtige sierdelen op jukbeenderen'],
+    fantasySkinAccent:['heel lichte iriserende huid','fijne schubjes bij slapen','parelmoer-vlekken op jukbeenderen','schorsachtige textuurvlekjes','zachte stippen als sprookjesdierenhuid','glinsterende stoflaag op de huid'],
+    fantasyEyesExtra:['subtiele gloed in de iris','volledig lichtgevende irissen','melkwitte magische ogen','tweede kleur in het oogwit','stervormige pupilgloed','mistige bovennatuurlijke oogwaas'],
+    hornFluff:['geen extra hoornfluff','gegraveerde hoornpatronen','kettingen en kralen aan hoorns','hangende bedeltjes van hoorns','mos of bloemen om de hoornbasis','rituele verflijnen op hoorns'],
+    fantasyMouth:['subtiel verlengde canines','duidelijke fangs','onderlip-tandjes','glanzende bovennatuurlijke lipkleur','donkere magische barstjes bij mondhoeken']
+  }},
+  cyber:{ title:'Cyberware details', items:{
+    cyberEye:['kleine HUD-ring in één iris','licht oplichtende cyberlens','volledig synthetisch oog','dubbele diagnostische iris-ringen','scanlijnen in de pupil','wit-glanzende optische implant','vervangen oog met glazen lensplaat'],
+    seamLines:['fijne seam-lines langs slaap','paneelnaden rond kaak en jukbeen','subtiele service lines bij het voorhoofd','duidelijke panel seams rond één oog','symmetrische technologische naden','kleine schroefpunten langs huidlijn'],
+    implants:['geen grote zichtbare implant','tempel-implant met licht','jukbeenplaatje','onderoog-implantstrip','kaakversteviging zichtbaar in de huid','nekpoort zichtbaar vanaf de kaaklijn','datapoort in het gezicht'],
+    dermalLights:['zachte witte statusleds','koel blauwe lichtstreep','paarse neonpunten','rode diagnostische lampjes','turquoise circuitgloed','wisselende kleurstatuslichten'],
+    techPaint:['geen extra tech-paint','numerieke markeringen op het gezicht','strakke barcode-achtige verf','digitale tribal paint','waarschuwingsstrepen op implantzones','glitch-achtige make-up rond cyberware'],
+    chromeJewelry:['geen chrome accessoires','gepolijste metalen studs','industriele oorcuffs','magnetische gezichtsjuwelen','mini-kabeltjes als ornament','ketting tussen implantpunten','tactische decoratieve hardware'],
+    wearState:['fabrieksnetjes','licht gebruikt','gekraste en vaak gerepareerde cyberware','oude secondhand onderdelen','mismatched straatmods','luxe high-end afwerking']
+  }}
+};
+const OPTIONAL = ['fantasy','cyber'];
+const state = {values:{},locks:{},rngSeed:''};
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}}
+function stringToSeed(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return h>>>0;}
+function setSeed(seed){const clean=String(seed||Math.floor(Math.random()*1e9));state.rngSeed=clean;state.rng=mulberry32(stringToSeed(clean));document.getElementById('seedInput').value=clean;document.getElementById('statSeed').textContent=clean;}
+function randIndex(max){return Math.floor(state.rng()*max)}
+function mode(){return document.getElementById('styleMode').value}
+function sectionActive(sectionKey){ if(sectionKey==='fantasy') return mode()==='fantasy'; if(sectionKey==='cyber') return mode()==='cyber'; return true; }
+function visibleSections(){ return Object.keys(DATA).filter(sectionActive); }
+function intensity(sectionKey){ if(sectionKey==='fantasy') return document.getElementById('fantasyLevel').value; if(sectionKey==='cyber') return document.getElementById('cyberLevel').value; return 'normal'; }
+function filterOptions(sectionKey, options){
+  if(sectionKey!=='fantasy' && sectionKey!=='cyber') return options;
+  const level = intensity(sectionKey);
+  let keys=[];
+  if(sectionKey==='fantasy'){
+    if(level==='subtle') keys=['subtiele','subtiel','kleine','heel lichte','minuscule','fijne'];
+    else if(level==='clear') keys=['symmetrische','gloeiende','duidelijke','bioluminescente','fijne','blad','edelsteen','parelmoer'];
+    else keys=['volledig','gloeiende','hangende','mos','rituele','duidelijke','mistige','donkere'];
+  }
+  if(sectionKey==='cyber'){
+    if(level==='subtle') keys=['kleine','licht','subtiele','fijne','geen','zachte','gepolijste'];
+    else if(level==='clear') keys=['licht oplichtende','duidelijke','paneel','koel','paarse','strakke','industriele'];
+    else keys=['volledig','duidelijke','wisselende','tactische','datapoort','mismatched','diagnostische'];
+  }
+  let filtered = options.filter(o=>keys.some(k=>o.toLowerCase().includes(k)));
+  if(!filtered.length) filtered=options;
+  return filtered;
+}
+function countStats(){ let f=0,o=0; Object.values(DATA).forEach(section=>{Object.values(section.items).forEach(arr=>{f++;o+=arr.length;})}); document.getElementById('featureCountPill').textContent=`${f} features`; document.getElementById('optionCountPill').textContent=`${o} opties`; }
+function rollFeature(sectionKey, featureKey, force=false){ if(state.locks[featureKey] && !force) return; const options = filterOptions(sectionKey, DATA[sectionKey].items[featureKey]); state.values[featureKey] = options[randIndex(options.length)]; }
+function generateAll(visibleOnly=false){ const secs=visibleOnly?visibleSections():Object.keys(DATA); secs.forEach(sk=>{ if(visibleOnly || sectionActive(sk)){ Object.keys(DATA[sk].items).forEach(fk=>rollFeature(sk,fk)); }}); renderAll(); }
+function sectionOf(featureKey){ for(const [sk,sec] of Object.entries(DATA)){ if(featureKey in sec.items) return sk; } return null; }
+function labelize(key){ return key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())
+  .replace('Beauty Marks','Beauty marks').replace('Pores Texture','Poriën/textuur').replace('Blush Redness','Blos en roodheid').replace('Under Eye Tone','Onderoogtint').replace('Skin Finish','Huidfinish').replace('Sun Damage','Zonsporen').replace('Patchiness','Pigmentvlekken')
+  .replace('Acne Scars','Acne-littekens').replace('Birthmarks','Geboortevlekken').replace('Veins','Adertjes').replace('Illness Vibe','Condition vibe')
+  .replace('Iris Color','Iriskleur').replace('Iris Pattern','Irispatroon').replace('Pupils','Pupillen').replace('Sclera','Oogwit').replace('Under Eye Decor','Onderoog-decor').replace('Lashes','Wimpers')
+  .replace('Lip Color','Lipkleur').replace('Lip Texture','Liptextuur').replace('Tooth Details','Tanddetails').replace('Lip Piercing','Lippiercing').replace('Mouth Marks','Markeringen rond mond')
+  .replace('Nose Jewelry','Neussieraden').replace('Ear Jewelry','Oorsieraden').replace('Forehead Jewelry','Voorhoofdssieraden').replace('Cheek Jewelry','Wangsieraden').replace('Facial Chains','Gezichtskettingen').replace('Talismans','Talismans')
+  .replace('Makeup Base','Make-up basis').replace('Eyeliner','Eyeliner').replace('Shadow','Oogschaduw').replace('Brows Decor','Wenkbrauwdecor').replace('Blush Placement','Blushplaatsing').replace('Face Paint','Face paint').replace('Metallics','Metallic details').replace('Glitter','Glitter').replace('Jewels','Geplakte juweeltjes')
+  .replace('Nature Details','Natuurdetails').replace('Ritual Style','Rituele touch').replace('Luxury Vibe','Luxe vibe').replace('Ruggedness','Verweerdheid').replace('Oddity','Vreemdheidsfactor')
+  .replace('Fantasy Marks','Fantasy markeringen').replace('Fantasy Adorn','Fantasy versieringen').replace('Fantasy Skin Accent','Fantasy huidaccent').replace('Fantasy Eyes Extra','Fantasy oogextra').replace('Horn Fluff','Hoornfluff').replace('Fantasy Mouth','Fantasy mondaccent')
+  .replace('Cyber Eye','Cyberoog').replace('Seam Lines','Seam lines').replace('Implants','Implantdetails').replace('Dermal Lights','Dermal lights').replace('Tech Paint','Tech-paint').replace('Chrome Jewelry','Chrome sieraden').replace('Wear State','Slijtage'); }
+function renderFeatureSelect(){ const sel=document.getElementById('featureSelect'); const current=sel.value; sel.innerHTML=''; visibleSections().forEach(sk=>{ const og=document.createElement('optgroup'); og.label=DATA[sk].title; Object.keys(DATA[sk].items).forEach(fk=>{ const o=document.createElement('option'); o.value=fk; o.textContent=labelize(fk); og.appendChild(o); }); sel.appendChild(og); }); if(current) sel.value=current; }
+function buildSummary(){
+  const sections=[]; let fluffy=0; const promptParts=[];
+  visibleSections().forEach(sk=>{
+    const lines=[];
+    Object.keys(DATA[sk].items).forEach(fk=>{ const v=state.values[fk]; if(v){ lines.push(`${labelize(fk)}: ${v}`); fluffy++; promptParts.push(v); } });
+    if(lines.length) sections.push(`${DATA[sk].title}\n- `+lines.join('\n- '));
+  });
+  const summary=sections.join('\n\n');
+  const modeText = mode()==='none' ? 'no fantasy or cyberware style layer' : (mode()==='fantasy' ? 'fantasy detail styling' : 'cyberware facial detailing');
+  const prompt=`Create a character design focused only on facial details, facial adornments, decorative markings, complexion details, cosmetic styling, and distinctive fluff. Do not invent facial structure or feature proportions unless needed minimally for coherence. Use ${modeText}. Include details such as: ${promptParts.join(', ')}.`;
+  return {summary,prompt,fluffy};
+}
+function renderSections(){
+  const host=document.getElementById('sectionsHost'); host.innerHTML='';
+  visibleSections().forEach(sk=>{
+    const sec=DATA[sk]; const el=document.createElement('section'); el.className='section';
+    el.innerHTML=`<div class="section-head"><div><h2>${sec.title}</h2><div class="small">${Object.keys(sec.items).length} detail-features</div></div><div class="section-tools"><button class="secondary tiny" data-roll-section="${sk}">Rol sectie</button><button class="secondary tiny" data-lock-section="${sk}">Lock sectie</button><button class="secondary tiny" data-unlock-section="${sk}">Unlock sectie</button></div></div><div class="cards"></div>`;
+    const cards=el.querySelector('.cards');
+    Object.keys(sec.items).forEach(fk=>{
+      const card=document.createElement('div'); card.className='card';
+      card.innerHTML=`<div class="label"><span>${labelize(fk)}</span><span class="tag">${sec.title}</span></div><div class="small">${sec.items[fk].length} opties</div><div class="value">${state.values[fk]||''}</div><div class="controls"><button class="secondary tiny" data-roll="${fk}">Rol</button><button class="secondary tiny lock ${state.locks[fk]?'active':''}" data-lock="${fk}">${state.locks[fk]?'Gelockt':'Lock'}</button></div>`;
+      cards.appendChild(card);
+    });
+    host.appendChild(el);
+  });
+  host.querySelectorAll('[data-roll]').forEach(b=>b.addEventListener('click',()=>{const fk=b.dataset.roll; rollFeature(sectionOf(fk),fk); renderAll();}));
+  host.querySelectorAll('[data-lock]').forEach(b=>b.addEventListener('click',()=>{const fk=b.dataset.lock; state.locks[fk]=!state.locks[fk]; renderAll();}));
+  host.querySelectorAll('[data-roll-section]').forEach(b=>b.addEventListener('click',()=>{const sk=b.dataset.rollSection; Object.keys(DATA[sk].items).forEach(fk=>rollFeature(sk,fk)); renderAll();}));
+  host.querySelectorAll('[data-lock-section]').forEach(b=>b.addEventListener('click',()=>{const sk=b.dataset.lockSection; Object.keys(DATA[sk].items).forEach(fk=>state.locks[fk]=true); renderAll();}));
+  host.querySelectorAll('[data-unlock-section]').forEach(b=>b.addEventListener('click',()=>{const sk=b.dataset.unlockSection; Object.keys(DATA[sk].items).forEach(fk=>state.locks[fk]=false); renderAll();}));
+}
+function renderSummary(){ const {summary,prompt,fluffy}=buildSummary(); document.getElementById('summaryOutput').textContent=summary; document.getElementById('promptOutput').textContent=prompt; document.getElementById('statFeatures').textContent=visibleSections().reduce((n,sk)=>n+Object.keys(DATA[sk].items).length,0); document.getElementById('statMode').textContent = mode()==='none'?'Geen extra stijl':(mode()==='fantasy'?'Fantasy':'Cyberware'); document.getElementById('statFancy').textContent=fluffy; }
+function copyText(t){ navigator.clipboard.writeText(t).catch(()=>{}); }
+function saveHistory(name=''){ const hist=JSON.parse(localStorage.getItem('facial_details_only_history')||'[]'); hist.unshift({id:Date.now(),name:name||`Bewaring ${new Date().toLocaleString()}`,seed:state.rngSeed,values:state.values,locks:state.locks,styleMode:mode(),fantasyLevel:document.getElementById('fantasyLevel').value,cyberLevel:document.getElementById('cyberLevel').value}); localStorage.setItem('facial_details_only_history',JSON.stringify(hist.slice(0,30))); loadHistoryList(); }
+function loadHistoryList(){ const hist=JSON.parse(localStorage.getItem('facial_details_only_history')||'[]'); const sel=document.getElementById('historySelect'); sel.innerHTML=''; if(!hist.length){ const o=document.createElement('option'); o.textContent='Geen opgeslagen geschiedenis'; o.value=''; sel.appendChild(o); return; } hist.forEach(item=>{ const o=document.createElement('option'); o.value=item.id; o.textContent=`${item.name} — seed ${item.seed}`; sel.appendChild(o); }); }
+function restoreHistory(){ const id=document.getElementById('historySelect').value; const hist=JSON.parse(localStorage.getItem('facial_details_only_history')||'[]'); const item=hist.find(x=>String(x.id)===String(id)); if(!item) return; state.values=item.values||{}; state.locks=item.locks||{}; document.getElementById('styleMode').value=item.styleMode||'none'; document.getElementById('fantasyLevel').value=item.fantasyLevel||'subtle'; document.getElementById('cyberLevel').value=item.cyberLevel||'subtle'; setSeed(item.seed||Math.floor(Math.random()*1e9)); renderAll(); }
+function renderAll(){ renderFeatureSelect(); renderSections(); renderSummary(); }
+function init(){ countStats(); setSeed(Math.floor(Math.random()*1e9)); Object.keys(DATA).forEach(sk=>Object.keys(DATA[sk].items).forEach(fk=>{ state.locks[fk]=false; rollFeature(sk,fk,true); })); renderAll(); loadHistoryList();
+ document.getElementById('generateAllBtn').addEventListener('click',()=>{ setSeed(document.getElementById('seedInput').value||Math.floor(Math.random()*1e9)); generateAll(false); });
+ document.getElementById('generateVisibleBtn').addEventListener('click',()=>{ setSeed(document.getElementById('seedInput').value||Math.floor(Math.random()*1e9)); generateAll(true); });
+ document.getElementById('unlockAllBtn').addEventListener('click',()=>{ Object.keys(state.locks).forEach(k=>state.locks[k]=false); renderAll(); });
+ document.getElementById('clearHistoryBtn').addEventListener('click',()=>{ localStorage.removeItem('facial_details_only_history'); loadHistoryList(); });
+ document.getElementById('applySeedBtn').addEventListener('click',()=>{ setSeed(document.getElementById('seedInput').value||Math.floor(Math.random()*1e9)); generateAll(true); });
+ document.getElementById('newSeedBtn').addEventListener('click',()=>{ setSeed(Math.floor(Math.random()*1e9)); generateAll(true); });
+ document.getElementById('rollOneBtn').addEventListener('click',()=>{ const fk=document.getElementById('featureSelect').value; if(!fk) return; rollFeature(sectionOf(fk),fk); renderAll(); });
+ document.getElementById('toggleOneLockBtn').addEventListener('click',()=>{ const fk=document.getElementById('featureSelect').value; if(!fk) return; state.locks[fk]=!state.locks[fk]; renderAll(); });
+ document.getElementById('copySummaryBtn').addEventListener('click',()=>copyText(document.getElementById('summaryOutput').textContent));
+ document.getElementById('copyPromptBtn').addEventListener('click',()=>copyText(document.getElementById('promptOutput').textContent));
+ document.getElementById('saveCurrentBtn').addEventListener('click',()=>saveHistory());
+ document.getElementById('loadHistoryBtn').addEventListener('click',restoreHistory);
+ ['styleMode','fantasyLevel','cyberLevel'].forEach(id=>document.getElementById(id).addEventListener('change',renderAll));
+ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{})); }
+}
+init();
+</script>
+</body>
+</html>
